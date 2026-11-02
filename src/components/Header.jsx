@@ -10,7 +10,7 @@ export default function Header({ tab, onTabChange, onRefresh, refreshing, dataSt
   return (
     <header className="app-header">
       <div className="brand">
-        <span className="brand__logo-text">MycoFarming</span>
+        <img className="brand__logo-img" src={`${import.meta.env.BASE_URL}myco-logo.png`} alt="Myco Farming" />
         <div className="brand__meta">
           <span className="brand__sub">Mycelium Water Filtration · Fleet Monitor</span>
         </div>

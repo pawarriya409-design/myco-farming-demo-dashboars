@@ -192,7 +192,7 @@ body {
   color: transparent;
 }
 .brand__logo-mark { display: inline-flex; color: var(--teal-600); animation: floaty 4s ease-in-out infinite; }
-.brand__logo-img { height: 34px; width: auto; display: block; }
+.brand__logo-img { height: 40px; max-width: 180px; width: auto; display: block; object-fit: contain; }
 .brand__meta { display: flex; flex-direction: column; line-height: 1.1; border-left: 1px solid var(--line); padding-left: 14px; }
 .brand__name { font-weight: 800; letter-spacing: 3px; font-size: 13px; color: var(--teal-800); }
 .brand__sub { font-size: 11px; color: var(--ink-500); letter-spacing: .3px; }
