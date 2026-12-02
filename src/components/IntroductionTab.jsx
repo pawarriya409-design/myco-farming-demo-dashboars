@@ -34,7 +34,7 @@ export default function IntroductionTab({ sites, site, stats, rows }) {
     ? Math.min(100, Math.max(0, ((nBaseline - nLatest) / (nBaseline - nTarget)) * 100))
     : 0;
 
-  const description = `The recommended solution in this case is a ${site.system_type} with a capacity of ${site.capacity_m3h} m³/h flow rate capacity and ${site.modules} MycoIslands for remediation of source water. The system is designed to operate in a closed-loop configuration, where the mycelium biomass is continuously monitored and replaced as needed to maintain optimal filtration performance.`;
+  const description = `The recommended solution in this case is a ${site.system_type} with a capacity of ${site.capacity_m3h} m³/h flow rate capacity and 4 MycoIslands for remediation of source water. The system is designed to operate in a closed-loop configuration, where the mycelium biomass is continuously monitored and replaced as needed to maintain optimal filtration performance.`;
 
   return (
     <div className="grid--intro">
