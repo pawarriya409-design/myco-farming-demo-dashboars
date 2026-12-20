@@ -1,0 +1,49 @@
+name: Mock sensor feed (free cloud)
+
+# Free-cloud data feed: every 15 minutes, append one realistic mock-sensor
+# reading per Operational site and commit the updated CSVs. GitHub Pages
+# redeploys automatically, so the dashboard's "Local data" refresh picks up
+# new readings. The in-browser live feed (src/lib/liveFeed.js) animates the
+# gauges between these commits. Disable by removing this workflow.
+#
+# Note: GitHub may pause scheduled workflows after 60 days of repo
+# inactivity; run it manually any time from the Actions tab.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Rows to append per site"
+        required: false
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mock-sensor
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Append mock sensor readings
+        run: python scripts/mock_sensor.py --steps "${{ inputs.steps || '1' }}" --interval-seconds 900
+      - name: Commit updated CSVs
+        run: |
+          git config user.name "mock-sensor-bot"
+          git config user.email "mock-sensor-bot@users.noreply.github.com"
+          git add public/data/monitoring_*.csv
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Mock sensor readings ($(date -u +%FT%TZ))"
+            git push
+          fi

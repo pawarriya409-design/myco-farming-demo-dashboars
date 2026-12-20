@@ -715,6 +715,7 @@ body {
 
 .data-status { font-size: 12px; white-space: nowrap; opacity: .85; }
 .data-status--remote { color: #23C24E; }
+.data-status--live { color: #23C24E; }
 .data-status--local { color: #F5A623; }
 
 .water-periods { margin: 0 0 14px; }

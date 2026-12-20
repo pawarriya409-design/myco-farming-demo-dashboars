@@ -36,7 +36,11 @@ export default function Header({ tab, onTabChange, onRefresh, refreshing, dataSt
             className={`data-status data-status--${dataStatus.source}`}
             title={dataStatus.remoteError ? `Cloud fetch failed: ${dataStatus.remoteError}` : undefined}
           >
-            {dataStatus.source === "remote" ? "● Live" : "● Local data"} ·{" "}
+            {dataStatus.source === "live"
+              ? "● Live (mock sensor)"
+              : dataStatus.source === "remote"
+                ? "● Live"
+                : "● Local data"}{" "}·{" "}
             {dataStatus.updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </span>
         )}

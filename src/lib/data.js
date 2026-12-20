@@ -145,6 +145,8 @@ const STAT_KEYS = [
 export function withHumidity(rows) {
   if (!rows.length) return rows;
   return rows.map((r, i) => {
+    // Live mock-sensor rows already carry humidity; don't overwrite them.
+    if (r.humidity_in_pct != null && r.humidity_out_pct != null) return r;
     const t = toNum(r.temp_in_c) ?? 20;
     const base = 96 - (t - 15) * 1.6; // ~75% at 20°C, drops as it warms
     const wobble = Math.sin(i / 9) * 3 + Math.cos(i / 23) * 2;
