@@ -15,19 +15,21 @@ const METRIC_ROWS = [
   ["Target Concentration", "target_p_mgL", "mg/L Phosphate"],
 ];
 
-export default function IntroductionTab({ sites, site, stats, rows }) {
+export default function IntroductionTab({ sites, site, stats, rows, targetStats }) {
   const [cycleView, setCycleView] = useState("overview");
   const alerts = computeAlerts(site, stats);
 
-  // Filtration targets data
+  // Filtration targets data — STATIC: read from the load-time CSV snapshot
+  // (`targetStats`), never from the live sensor feed.
+  const ts = targetStats && Object.keys(targetStats).length ? targetStats : stats;
   const pBaseline = parseFloat(site.baseline_p_mgL) || 0;
   const pTarget = parseFloat(site.target_p_mgL) || 0;
-  const pLatest = stats?.p_out_mgL?.latest ?? null;
-  const pInLatest = stats?.p_in_mgL?.latest ?? null;
+  const pLatest = ts?.p_out_mgL?.latest ?? null;
+  const pInLatest = ts?.p_in_mgL?.latest ?? null;
   const nBaseline = parseFloat(site.baseline_n_mgL) || 0;
   const nTarget = parseFloat(site.target_n_mgL) || 0;
-  const nLatest = stats?.n_out_mgL?.latest ?? null;
-  const nInLatest = stats?.n_in_mgL?.latest ?? null;
+  const nLatest = ts?.n_out_mgL?.latest ?? null;
+  const nInLatest = ts?.n_in_mgL?.latest ?? null;
 
   const pProgress = pBaseline > pTarget && pLatest != null
     ? Math.min(100, Math.max(0, ((pBaseline - pLatest) / (pBaseline - pTarget)) * 100))

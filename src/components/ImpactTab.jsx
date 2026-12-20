@@ -4,7 +4,7 @@ import { COST, fmt, waterTreatedForPeriod, pctProgress, toNum } from "../lib/dat
 
 const PERIODS = ["daily", "weekly", "monthly", "annual"];
 
-export default function ImpactTab({ site, stats, rows }) {
+export default function ImpactTab({ site, stats, rows, targetStats }) {
   const [waterPeriod, setWaterPeriod] = useState("monthly");
   const [nutrient, setNutrient] = useState("p");
   const [costIO, setCostIO] = useState("n");
@@ -19,10 +19,13 @@ export default function ImpactTab({ site, stats, rows }) {
   const costPerKg = removed > 0 ? totalCost / removed : 0;
   const costPerM3 = waterTotal > 0 ? totalCost / waterTotal : 0;
 
-  const pOut = stats.p_out_mgL?.latest;
-  const nOut = stats.n_out_mgL?.latest;
-  const pIn = stats.p_in_mgL?.latest;
-  const nIn = stats.n_in_mgL?.latest;
+  // Concentration Targets visual — STATIC: load-time CSV snapshot only,
+  // never the live sensor feed.
+  const ts = targetStats && Object.keys(targetStats).length ? targetStats : stats;
+  const pOut = ts.p_out_mgL?.latest;
+  const nOut = ts.n_out_mgL?.latest;
+  const pIn = ts.p_in_mgL?.latest;
+  const nIn = ts.n_in_mgL?.latest;
   const pProg = pctProgress(site.baseline_p_mgL, site.target_p_mgL, pOut);
   const nProg = pctProgress(site.baseline_n_mgL, site.target_n_mgL, nOut);
 

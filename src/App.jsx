@@ -11,6 +11,9 @@ export default function App() {
   const [currentSiteId, setCurrentSiteId] = useState(null);
   const [monitoring, setMonitoring] = useState([]);
   const [stats, setStats] = useState({});
+  // Frozen snapshot of the CSV stats at load time. The Filtration Targets
+  // visuals read from this so they stay static; gauges and KPIs use `stats`.
+  const [targetStats, setTargetStats] = useState({});
   const [tab, setTab] = useState("intro");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -40,11 +43,15 @@ export default function App() {
       );
       rowsRef.current = rows;
       setMonitoring(rows);
-      setStats(computeStats(rows));
+      const initialStats = computeStats(rows);
+      setStats(initialStats);
+      // Freeze the Filtration Targets visuals on this load-time snapshot;
+      // live ticks below update `stats` only, never `targetStats`.
+      setTargetStats(initialStats);
 
       // Live mock-sensor feed: append realistic proxy readings on a timer,
-      // seeded from the last CSV row. Recomputed stats flow into every gauge,
-      // target bar, KPI and the compliance chart.
+      // seeded from the last CSV row. Recomputed stats flow into gauges and
+      // KPIs (the Filtration Targets visuals stay on the frozen snapshot).
       if (liveStopRef.current) {
         liveStopRef.current();
         liveStopRef.current = null;
@@ -71,6 +78,7 @@ export default function App() {
       rowsRef.current = [];
       setMonitoring([]);
       setStats({});
+      setTargetStats({});
     }
   }, []);
 
@@ -146,10 +154,10 @@ export default function App() {
 
       <main className="app-main">
         <section className={`tab-panel${tab === "intro" ? " is-active" : ""}`}>
-          {ready && <IntroductionTab sites={sites} site={site} stats={stats} rows={monitoring} />}
+          {ready && <IntroductionTab sites={sites} site={site} stats={stats} rows={monitoring} targetStats={targetStats} />}
         </section>
         <section className={`tab-panel${tab === "impact" ? " is-active" : ""}`}>
-          {ready && <ImpactTab site={site} stats={stats} rows={monitoring} />}
+          {ready && <ImpactTab site={site} stats={stats} rows={monitoring} targetStats={targetStats} />}
         </section>
       </main>
 
