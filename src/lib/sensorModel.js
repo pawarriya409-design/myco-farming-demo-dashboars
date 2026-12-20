@@ -7,9 +7,10 @@
 //   * outlet flow is always a little below inlet flow (retention/loss)
 //   * temperature follows a diurnal cycle; the outlet runs ~0.4 °C warmer
 //   * humidity is derived from temperature (warm air holds less moisture)
-//   * phosphate/nitrogen inlets wander around the site baselines; the
-//     mycelium removes a slowly-improving fraction (biomass conditioning),
-//     so outlet concentrations drift gently toward their targets
+//   * phosphate/nitrogen inlets drift around the site baselines, with
+//     occasional runoff flushes that spike both loads; removal efficiency
+//     depends on temperature and flow, so outlet concentrations wander in
+//     the same wide band as the historical CSVs (e.g. AA01 p_out 0.32–0.42)
 //   * cumulative counters advance by integrating flow x concentration
 //     over elapsed time, exactly as a real data logger would
 //
@@ -73,6 +74,7 @@ export function createSensorState(site, lastRow) {
     nIn: num(lastRow?.n_in_mgL, num(site?.baseline_n_mgL, 2.3)),
     ageHours: 0, // hours since the live feed started (biomass conditioning)
     event: null, // { kind: "warm" | "pressure", ticksLeft, magnitude }
+    load: null, // { ticksLeft, mag } — runoff flush raising inlet nutrient loads
     prev: lastRow,
   };
 }
@@ -114,18 +116,36 @@ export function nextReading(state, nowMs) {
   const pressureIn = clamp(1.1 + state.flowIn * 0.009 + gauss(rand, 0.018) + pressureBoost, 0.85, 1.28);
   const pressureOut = clamp(pressureIn - 0.05 - rand() * 0.01, 0.8, 1.25);
 
-  // Inlet nutrient loads wander around the site baselines.
+  // Occasional runoff flush: inlet nutrient loads spike for several ticks,
+  // then relax back — this is what makes outlet concentrations move visibly.
+  if (!state.load && rand() < 0.015) {
+    state.load = { ticksLeft: 4 + Math.floor(rand() * 6), mag: 0.12 + rand() * 0.16 };
+  }
+  const loadMag = state.load?.mag ?? 0;
+  if (state.load && --state.load.ticksLeft <= 0) state.load = null;
+
+  // Inlet nutrient loads: slow random walk around the site baselines
+  // (gentle pull + larger noise, so they drift over minutes, not seconds).
   const pBase = num(state.site?.baseline_p_mgL, 0.42);
   const nBase = num(state.site?.baseline_n_mgL, 2.3);
-  state.pIn = clamp(state.pIn + (pBase * 0.99 - state.pIn) * 0.1 + gauss(rand, 0.006), pBase * 0.55, pBase * 1.25);
-  state.nIn = clamp(state.nIn + (nBase * 0.96 - state.nIn) * 0.1 + gauss(rand, 0.03), nBase * 0.6, nBase * 1.2);
+  const pTargetIn = pBase * (state.load ? 1.06 + loadMag : 0.99);
+  const nTargetIn = nBase * (state.load ? 1.04 + loadMag : 0.96);
+  state.pIn = clamp(state.pIn + (pTargetIn - state.pIn) * 0.06 + gauss(rand, 0.011), pBase * 0.5, pBase * 1.35);
+  state.nIn = clamp(state.nIn + (nTargetIn - state.nIn) * 0.06 + gauss(rand, 0.055), nBase * 0.55, nBase * 1.4);
 
-  // Removal efficiency improves slowly as the biomass conditions (capped),
-  // so outlets drift toward — but do not instantly reach — their targets.
-  const effP = clamp(0.185 + Math.min(0.07, state.ageHours * 0.0006) + gauss(rand, 0.012), 0.12, 0.32);
-  const effN = clamp(0.1 + Math.min(0.04, state.ageHours * 0.0003) + gauss(rand, 0.008), 0.05, 0.2);
-  const pOut = clamp(state.pIn * (1 - effP), num(state.site?.target_p_mgL, 0.08) * 0.6, pBase * 0.98);
-  const nOut = clamp(state.nIn * (1 - effN), num(state.site?.target_n_mgL, 1.8) * 0.7, nBase * 0.98);
+  // Removal efficiency: mycelium works better warm, and less well at high
+  // flow (shorter contact time); slowly improves as biomass conditions.
+  const flowFrac = state.flowIn / capacity;
+  const effP = clamp(
+    0.17 + 0.004 * (state.tempIn - 15) + Math.min(0.05, state.ageHours * 0.0004) - (flowFrac - 0.85) * 0.25 + gauss(rand, 0.025),
+    0.08, 0.38
+  );
+  const effN = clamp(
+    0.09 + 0.0025 * (state.tempIn - 15) + Math.min(0.035, state.ageHours * 0.00025) - (flowFrac - 0.85) * 0.18 + gauss(rand, 0.015),
+    0.03, 0.22
+  );
+  const pOut = clamp(state.pIn * (1 - effP), num(state.site?.target_p_mgL, 0.08) * 0.5, pBase * 1.05);
+  const nOut = clamp(state.nIn * (1 - effN), num(state.site?.target_n_mgL, 1.8) * 0.6, nBase * 1.15);
 
   // Humidity derived from temperature, outlet slightly more saturated.
   const humidityIn = clamp(96 - (state.tempIn - 15) * 1.6 + gauss(rand, 1.2), 35, 98);

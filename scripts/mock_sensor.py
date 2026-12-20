@@ -92,6 +92,7 @@ class SensorState:
         self.n_in = num(last_row.get("n_in_mgL"), num(site.get("baseline_n_mgL"), 2.3))
         self.age_hours = 0.0
         self.event = None
+        self.load = None  # {ticks_left, mag} — runoff flush raising inlet loads
         self.prev = last_row
 
     def gauss(self, sigma):
@@ -135,17 +136,35 @@ class SensorState:
         pressure_in = clamp(1.1 + self.flow_in * 0.009 + self.gauss(0.018) + pressure_boost, 0.85, 1.28)
         pressure_out = clamp(pressure_in - 0.05 - rng.random() * 0.01, 0.8, 1.25)
 
+        # Occasional runoff flush: inlet nutrient loads spike for several
+        # ticks, then relax back — makes outlet concentrations move visibly.
+        if not self.load and rng.random() < 0.015:
+            self.load = {"ticks_left": 4 + int(rng.random() * 6), "mag": 0.12 + rng.random() * 0.16}
+        load_mag = self.load["mag"] if self.load else 0.0
+        if self.load:
+            self.load["ticks_left"] -= 1
+            if self.load["ticks_left"] <= 0:
+                self.load = None
+
+        # Inlet nutrient loads: slow random walk around the site baselines.
         p_base = num(self.site.get("baseline_p_mgL"), 0.42)
         n_base = num(self.site.get("baseline_n_mgL"), 2.3)
-        self.p_in = clamp(self.p_in + (p_base * 0.99 - self.p_in) * 0.1 + self.gauss(0.006),
-                          p_base * 0.55, p_base * 1.25)
-        self.n_in = clamp(self.n_in + (n_base * 0.96 - self.n_in) * 0.1 + self.gauss(0.03),
-                          n_base * 0.6, n_base * 1.2)
+        p_target_in = p_base * (1.06 + load_mag if self.load else 0.99)
+        n_target_in = n_base * (1.04 + load_mag if self.load else 0.96)
+        self.p_in = clamp(self.p_in + (p_target_in - self.p_in) * 0.06 + self.gauss(0.011),
+                          p_base * 0.5, p_base * 1.35)
+        self.n_in = clamp(self.n_in + (n_target_in - self.n_in) * 0.06 + self.gauss(0.055),
+                          n_base * 0.55, n_base * 1.4)
 
-        eff_p = clamp(0.185 + min(0.07, self.age_hours * 0.0006) + self.gauss(0.012), 0.12, 0.32)
-        eff_n = clamp(0.10 + min(0.04, self.age_hours * 0.0003) + self.gauss(0.008), 0.05, 0.20)
-        p_out = clamp(self.p_in * (1 - eff_p), num(self.site.get("target_p_mgL"), 0.08) * 0.6, p_base * 0.98)
-        n_out = clamp(self.n_in * (1 - eff_n), num(self.site.get("target_n_mgL"), 1.8) * 0.7, n_base * 0.98)
+        # Removal efficiency: better warm, worse at high flow (contact time),
+        # slowly improves as the biomass conditions.
+        flow_frac = self.flow_in / capacity
+        eff_p = clamp(0.17 + 0.004 * (self.temp_in - 15) + min(0.05, self.age_hours * 0.0004)
+                      - (flow_frac - 0.85) * 0.25 + self.gauss(0.025), 0.08, 0.38)
+        eff_n = clamp(0.09 + 0.0025 * (self.temp_in - 15) + min(0.035, self.age_hours * 0.00025)
+                      - (flow_frac - 0.85) * 0.18 + self.gauss(0.015), 0.03, 0.22)
+        p_out = clamp(self.p_in * (1 - eff_p), num(self.site.get("target_p_mgL"), 0.08) * 0.5, p_base * 1.05)
+        n_out = clamp(self.n_in * (1 - eff_n), num(self.site.get("target_n_mgL"), 1.8) * 0.6, n_base * 1.15)
 
         humidity_in = clamp(96 - (self.temp_in - 15) * 1.6 + self.gauss(1.2), 35, 98)
         humidity_out = clamp(humidity_in + 4 + self.gauss(0.8), 40, 99)

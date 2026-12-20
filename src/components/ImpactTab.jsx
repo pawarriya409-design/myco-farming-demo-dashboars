@@ -21,6 +21,8 @@ export default function ImpactTab({ site, stats, rows }) {
 
   const pOut = stats.p_out_mgL?.latest;
   const nOut = stats.n_out_mgL?.latest;
+  const pIn = stats.p_in_mgL?.latest;
+  const nIn = stats.n_in_mgL?.latest;
   const pProg = pctProgress(site.baseline_p_mgL, site.target_p_mgL, pOut);
   const nProg = pctProgress(site.baseline_n_mgL, site.target_n_mgL, nOut);
 
@@ -86,7 +88,7 @@ export default function ImpactTab({ site, stats, rows }) {
               <div className="progress__fill" style={{ width: `${Math.max(0, Math.min(100, pProg))}%` }} />
             </div>
             <div className="progress__head" style={{ marginTop: 6 }}>
-              <span className="progress__label" style={{ color: "var(--ink-500)" }}>Current {fmt(pOut, 3)} mg/L</span>
+              <span className="progress__label" style={{ color: "var(--ink-500)" }}>Inlet {fmt(pIn, 3)} · Outlet {fmt(pOut, 3)} mg/L</span>
             </div>
           </div>
 
@@ -99,7 +101,7 @@ export default function ImpactTab({ site, stats, rows }) {
               <div className="progress__fill progress__fill--violet" style={{ width: `${Math.max(0, Math.min(100, nProg))}%` }} />
             </div>
             <div className="progress__head" style={{ marginTop: 6 }}>
-              <span className="progress__label" style={{ color: "var(--ink-500)" }}>Current {fmt(nOut, 2)} mg/L</span>
+              <span className="progress__label" style={{ color: "var(--ink-500)" }}>Inlet {fmt(nIn, 3)} · Outlet {fmt(nOut, 3)} mg/L</span>
             </div>
           </div>
         </section>

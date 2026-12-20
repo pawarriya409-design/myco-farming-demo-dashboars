@@ -23,9 +23,11 @@ export default function IntroductionTab({ sites, site, stats, rows }) {
   const pBaseline = parseFloat(site.baseline_p_mgL) || 0;
   const pTarget = parseFloat(site.target_p_mgL) || 0;
   const pLatest = stats?.p_out_mgL?.latest ?? null;
+  const pInLatest = stats?.p_in_mgL?.latest ?? null;
   const nBaseline = parseFloat(site.baseline_n_mgL) || 0;
   const nTarget = parseFloat(site.target_n_mgL) || 0;
   const nLatest = stats?.n_out_mgL?.latest ?? null;
+  const nInLatest = stats?.n_in_mgL?.latest ?? null;
 
   const pProgress = pBaseline > pTarget && pLatest != null
     ? Math.min(100, Math.max(0, ((pBaseline - pLatest) / (pBaseline - pTarget)) * 100))
@@ -66,7 +68,7 @@ export default function IntroductionTab({ sites, site, stats, rows }) {
                     <span className="filtration-targets__range">Baseline {pBaseline.toFixed(2)} · Target {pTarget.toFixed(2)} mg/L</span>
                   </div>
                   <div className="filtration-targets__val">
-                    <span className="filtration-targets__current">Current {pLatest != null ? pLatest.toFixed(3) : "—"} mg/L</span>
+                    <span className="filtration-targets__current">Inlet {pInLatest != null ? pInLatest.toFixed(3) : "—"} · Outlet {pLatest != null ? pLatest.toFixed(3) : "—"} mg/L</span>
                     <div className="progress progress--compact">
                       <div className="progress__track">
                         <div className="progress__fill" style={{ width: `${Math.max(0, Math.min(100, pProgress))}%` }} />
@@ -80,7 +82,7 @@ export default function IntroductionTab({ sites, site, stats, rows }) {
                     <span className="filtration-targets__range">Baseline {nBaseline.toFixed(2)} · Target {nTarget.toFixed(2)} mg/L</span>
                   </div>
                   <div className="filtration-targets__val">
-                    <span className="filtration-targets__current">Current {nLatest != null ? nLatest.toFixed(3) : "—"} mg/L</span>
+                    <span className="filtration-targets__current">Inlet {nInLatest != null ? nInLatest.toFixed(3) : "—"} · Outlet {nLatest != null ? nLatest.toFixed(3) : "—"} mg/L</span>
                     <div className="progress progress--compact">
                       <div className="progress__track">
                         <div className="progress__fill" style={{ width: `${Math.max(0, Math.min(100, nProgress))}%` }} />
@@ -185,11 +187,13 @@ export default function IntroductionTab({ sites, site, stats, rows }) {
 
           <section className="panel--status container-readings" aria-labelledby="container-readings-heading">
             <h2 className="container-status__subheading" id="container-readings-heading">Container Sensor Readings</h2>
-            <div className="gauges gauges--2x2">
+            <div className="gauges">
               <Gauge metric="flow" stats={stats} rows={rows} />
               <Gauge metric="temp" stats={stats} rows={rows} />
               <Gauge metric="pressure" stats={stats} rows={rows} />
               <Gauge metric="humidity" stats={stats} rows={rows} />
+              <Gauge metric="phosphate" stats={stats} rows={rows} />
+              <Gauge metric="nitrogen" stats={stats} rows={rows} />
             </div>
           </section>
           </section>

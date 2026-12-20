@@ -14,10 +14,12 @@ function describeArc(cx, cy, r, startDeg, endDeg) {
 }
 
 const METRIC_META = {
-  flow: { color: "#23C24E", unit: "m³/h", inKey: "flow_in_m3h", outKey: "flow_out_m3h" },
-  temp: { color: "#F5A623", unit: "°C", inKey: "temp_in_c", outKey: "temp_out_c" },
-  pressure: { color: "#23C24E", unit: "bar", inKey: "pressure_in_bar", outKey: "pressure_out_bar" },
-  humidity: { color: "#7C5CFC", unit: "%", inKey: "humidity_in_pct", outKey: "humidity_out_pct" },
+  flow: { color: "#23C24E", unit: "m³/h", inKey: "flow_in_m3h", outKey: "flow_out_m3h", decimals: 1 },
+  temp: { color: "#F5A623", unit: "°C", inKey: "temp_in_c", outKey: "temp_out_c", decimals: 1 },
+  pressure: { color: "#23C24E", unit: "bar", inKey: "pressure_in_bar", outKey: "pressure_out_bar", decimals: 2 },
+  humidity: { color: "#7C5CFC", unit: "%", inKey: "humidity_in_pct", outKey: "humidity_out_pct", decimals: 1 },
+  phosphate: { color: "#7C5CFC", unit: "mg/L", inKey: "p_in_mgL", outKey: "p_out_mgL", decimals: 3 },
+  nitrogen: { color: "#12809A", unit: "mg/L", inKey: "n_in_mgL", outKey: "n_out_mgL", decimals: 3 },
 };
 
 const PERIODS = [
@@ -71,7 +73,7 @@ export default function Gauge({ metric, stats, rows }) {
         <circle cx={cx} cy={cy} r="4" fill="#fff" />
       </svg>
       <div className="gauge__value">
-        {fmt(value, metric === "pressure" ? 2 : 1)} <span className="gauge__unit">{meta.unit}</span>
+        {fmt(value, meta.decimals ?? 1)} <span className="gauge__unit">{meta.unit}</span>
       </div>
       <div className="gauge__sub">
         {mode === "realtime" ? "latest" : `avg · ${PERIODS.find((p) => p.id === period)?.label.toLowerCase()}`} · {io === "in" ? "inlet" : "outlet"}
